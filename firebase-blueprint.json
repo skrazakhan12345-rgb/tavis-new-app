@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated TAVIS user profile across 7 continents",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "role": { "type": "string", "enum": ["daily_worker", "reseller", "shopkeeper", "factory", "buyer"] },
+        "continent": { "type": "string", "maxLength": 80 },
+        "preferredCurrency": { "type": "string", "maxLength": 16 },
+        "preferredLanguage": { "type": "string", "maxLength": 80 },
+        "biometricEnabled": { "type": "boolean" },
+        "twoFactorEnabled": { "type": "boolean" },
+        "accountStatus": { "type": "string", "enum": ["active", "frozen", "banned"] },
+        "isVipPartner": { "type": "boolean" },
+        "vipPartnerExpiresAt": { "type": "string", "maxLength": 60 }
+      },
+      "required": ["uid", "displayName", "role", "continent", "preferredCurrency"]
+    },
+    "UserWallet": {
+      "title": "UserWallet",
+      "description": "Private 256-bit protected wallet balance and TAVIS Coins vault for a user",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "escrowBalanceUsd": { "type": "number" },
+        "coinBalance": { "type": "number" },
+        "totalEarnedUsd": { "type": "number" },
+        "totalCoinsGifted": { "type": "number" },
+        "spinTickets": { "type": "number" }
+      },
+      "required": ["ownerId", "escrowBalanceUsd", "coinBalance"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Safe Escrow, TAVIS Coin pack, Live Gift, Coin Boost, and Paid Ad ledger entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "counterparty": { "type": "string", "maxLength": 160 },
+        "amountUsd": { "type": "number" },
+        "platformFeeUsd": { "type": "number" },
+        "netAmountUsd": { "type": "number" },
+        "status": { "type": "string", "enum": ["Escrow Held (256-Bit)", "Completed & Released", "Dispute Guard"] },
+        "txCategory": { "type": "string", "enum": ["trade", "coin_pack", "live_gift", "ad_boost", "paid_ad", "library_book", "vip_membership"] },
+        "paymentMethod": { "type": "string", "maxLength": 80 },
+        "createdAtLabel": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "buyerId", "title", "counterparty", "amountUsd", "platformFeeUsd", "netAmountUsd", "status"]
+    },
+    "LibraryBook": {
+      "title": "LibraryBook",
+      "description": "Online & Offline digital book, physical book, or course uploaded in TAVIS Global Library",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "libraryName": { "type": "string", "maxLength": 120 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 180 },
+        "subject": { "type": "string", "maxLength": 100 },
+        "format": { "type": "string", "enum": ["PDF E-Book", "Physical + E-Book", "Course Pack"] },
+        "language": { "type": "string", "maxLength": 80 },
+        "continent": { "type": "string", "maxLength": 80 },
+        "priceUsd": { "type": "number" },
+        "isFreeOpenAccess": { "type": "boolean" },
+        "pagesCount": { "type": "number" },
+        "verifiedByFounder": { "type": "boolean" },
+        "coverImageUrl": { "type": "string", "maxLength": 300 },
+        "summary": { "type": "string", "maxLength": 600 }
+      },
+      "required": ["id", "ownerId", "libraryName", "authorName", "title", "format", "priceUsd"]
+    },
+    "VipStorefront": {
+      "title": "VipStorefront",
+      "description": "Autonomous 2050 Auto-Cash VIP Storefront launched in 10 seconds",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeName": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 180 },
+        "productTitle": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 500 },
+        "priceUsd": { "type": "number" },
+        "wholesalePriceUsd": { "type": "number" },
+        "continent": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "enum": ["factories", "shopkeepers", "resellers", "workers"] },
+        "imageUrl": { "type": "string", "maxLength": 300 },
+        "isGoldenBanner": { "type": "boolean" },
+        "verifiedByFounder": { "type": "boolean" },
+        "boostCoinsSpent": { "type": "number" }
+      },
+      "required": ["id", "ownerId", "storeName", "productTitle", "priceUsd", "continent", "category", "imageUrl"]
+    },
+    "AdCampaign": {
+      "title": "AdCampaign",
+      "description": "3-in-1 VIP Promotion & Paid Ad Campaign routing 100% revenue to Founder",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "placement": { "type": "string", "enum": ["organic", "coin_boost", "sponsored_video", "top_search", "golden_banner"] },
+        "headline": { "type": "string", "maxLength": 200 },
+        "targetContinent": { "type": "string", "maxLength": 80 },
+        "targetHub": { "type": "string", "enum": ["factories", "shopkeepers", "resellers", "workers"] },
+        "ctaLabel": { "type": "string", "maxLength": 50 },
+        "priceUsd": { "type": "number" },
+        "budgetUsd": { "type": "number" },
+        "coinsSpent": { "type": "number" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "ownerId", "businessName", "placement", "headline", "budgetUsd", "active"]
+    },
+    "FounderConfig": {
+      "title": "FounderConfig",
+      "description": "Shakeel Raza executive payout, coin economy, commission %, and salted Master PIN vault",
+      "type": "object",
+      "properties": {
+        "founderName": { "type": "string", "maxLength": 80 },
+        "payoutBankName": { "type": "string", "maxLength": 120 },
+        "payoutIbanMasked": { "type": "string", "maxLength": 80 },
+        "payoutCurrency": { "type": "string", "maxLength": 16 },
+        "payoutRoutingMethod": { "type": "string", "maxLength": 80 },
+        "coinPriceUsd": { "type": "number" },
+        "extraBonusBoostPct": { "type": "number" },
+        "creatorSplitPct": { "type": "number" },
+        "founderSplitPct": { "type": "number" },
+        "escrowCommissionPct": { "type": "number" },
+        "pinSalt": { "type": "string", "maxLength": 128 },
+        "pinHash": { "type": "string", "maxLength": 128 },
+        "mfaRequired": { "type": "boolean" },
+        "modules": { "type": "array" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile with owner-only read/write and admin freeze/ban control"
+    },
+    "/wallets/{userId}": {
+      "schema": { "$ref": "#/entities/UserWallet" },
+      "description": "Private 256-bit Escrow & Coins wallet per user"
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Safe Escrow, Coin pack, Live Gift, Coin Boost & Paid Ad transactions"
+    },
+    "/libraries/{bookId}": {
+      "schema": { "$ref": "#/entities/LibraryBook" },
+      "description": "TAVIS Global Online & Offline Digital Library & Book Store"
+    },
+    "/vipStores/{storeId}": {
+      "schema": { "$ref": "#/entities/VipStorefront" },
+      "description": "Autonomous 2050 Auto-Cash VIP Storefronts"
+    },
+    "/adCampaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/AdCampaign" },
+      "description": "Paid Ads & Coin Boost campaigns"
+    },
+    "/founderConfig/{configId}": {
+      "schema": { "$ref": "#/entities/FounderConfig" },
+      "description": "Shakeel Raza Founder vault, payout routing, modular upgrades, and coin economy config"
+    }
+  }
+}

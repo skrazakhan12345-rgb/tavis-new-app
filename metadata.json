@@ -1,0 +1,6 @@
+{
+  "name": "TAVIS — Global Trade, AI, Videos & Income Super App",
+  "description": "TAVIS (Trade, AI, Videos, Income, Shakeel) connects daily workers, zero-investment resellers, local shopkeepers, Auto-Cash VIP Stores, and global factories across all 7 continents with 100+ language AI translation, live shopping, TAVIS Coins, and Safe Escrow.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

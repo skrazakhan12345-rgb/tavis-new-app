@@ -1,0 +1,450 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'skrazakhan12345@gmail.com';
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'continent', 'preferredCurrency'])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'phone',
+          'role',
+          'continent',
+          'preferredCurrency',
+          'preferredLanguage',
+          'biometricEnabled',
+          'twoFactorEnabled',
+          'accountStatus',
+          'isVipPartner',
+          'vipPartnerExpiresAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 120
+        && data.role in ['daily_worker', 'reseller', 'shopkeeper', 'factory', 'buyer']
+        && data.continent is string && data.continent.size() <= 80
+        && data.preferredCurrency is string && data.preferredCurrency.size() <= 16
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('preferredLanguage' in data) || (data.preferredLanguage is string && data.preferredLanguage.size() <= 80))
+        && (!('biometricEnabled' in data) || data.biometricEnabled is bool)
+        && (!('twoFactorEnabled' in data) || data.twoFactorEnabled is bool)
+        && (!('accountStatus' in data) || data.accountStatus in ['active', 'frozen', 'banned'])
+        && (!('isVipPartner' in data) || data.isVipPartner is bool)
+        && (!('vipPartnerExpiresAt' in data) || (data.vipPartnerExpiresAt is string && data.vipPartnerExpiresAt.size() <= 60));
+    }
+
+    function isValidWallet(data, userId) {
+      return data.keys().hasAll(['ownerId', 'escrowBalanceUsd', 'coinBalance'])
+        && data.keys().hasOnly([
+          'ownerId',
+          'escrowBalanceUsd',
+          'coinBalance',
+          'totalEarnedUsd',
+          'totalCoinsGifted',
+          'spinTickets',
+          'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.escrowBalanceUsd is number && data.escrowBalanceUsd >= 0
+        && data.coinBalance is number && data.coinBalance >= 0
+        && (!('totalEarnedUsd' in data) || (data.totalEarnedUsd is number && data.totalEarnedUsd >= 0))
+        && (!('totalCoinsGifted' in data) || (data.totalCoinsGifted is number && data.totalCoinsGifted >= 0))
+        && (!('spinTickets' in data) || (data.spinTickets is number && data.spinTickets >= 0));
+    }
+
+    function isValidTransaction(data, txId) {
+      return data.keys().hasAll([
+          'id',
+          'buyerId',
+          'title',
+          'counterparty',
+          'amountUsd',
+          'platformFeeUsd',
+          'netAmountUsd',
+          'status'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'buyerId',
+          'title',
+          'counterparty',
+          'amountUsd',
+          'platformFeeUsd',
+          'netAmountUsd',
+          'status',
+          'txCategory',
+          'paymentMethod',
+          'createdAtLabel',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == txId
+        && isValidId(data.id)
+        && data.buyerId is string && isValidId(data.buyerId)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 160
+        && data.counterparty is string && data.counterparty.size() > 0 && data.counterparty.size() <= 160
+        && data.amountUsd is number && data.amountUsd >= 0
+        && data.platformFeeUsd is number && data.platformFeeUsd >= 0
+        && data.netAmountUsd is number && data.netAmountUsd >= 0
+        && data.status in ['Escrow Held (256-Bit)', 'Completed & Released', 'Dispute Guard']
+        && (!('txCategory' in data) || data.txCategory in ['trade', 'coin_pack', 'live_gift', 'ad_boost', 'paid_ad', 'library_book', 'vip_membership'])
+        && (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod.size() <= 80))
+        && (!('createdAtLabel' in data) || (data.createdAtLabel is string && data.createdAtLabel.size() <= 40));
+    }
+
+    function isValidLibraryBook(data, bookId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'libraryName',
+          'authorName',
+          'title',
+          'format',
+          'priceUsd'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'libraryName',
+          'authorName',
+          'title',
+          'subject',
+          'format',
+          'language',
+          'continent',
+          'priceUsd',
+          'isFreeOpenAccess',
+          'pagesCount',
+          'verifiedByFounder',
+          'coverImageUrl',
+          'summary',
+          'chapters',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == bookId
+        && isValidId(data.id)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.libraryName is string && data.libraryName.size() > 0 && data.libraryName.size() <= 120
+        && data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 120
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 180
+        && (!('subject' in data) || (data.subject is string && data.subject.size() <= 100))
+        && data.format in ['PDF E-Book', 'Physical + E-Book', 'Course Pack']
+        && (!('language' in data) || (data.language is string && data.language.size() <= 80))
+        && (!('continent' in data) || (data.continent is string && data.continent.size() <= 80))
+        && data.priceUsd is number && data.priceUsd >= 0
+        && (!('isFreeOpenAccess' in data) || data.isFreeOpenAccess is bool)
+        && (!('pagesCount' in data) || (data.pagesCount is number && data.pagesCount >= 1))
+        && (!('verifiedByFounder' in data) || data.verifiedByFounder is bool)
+        && (!('coverImageUrl' in data) || (data.coverImageUrl is string && data.coverImageUrl.size() <= 300))
+        && (!('summary' in data) || (data.summary is string && data.summary.size() <= 600))
+        && (!('chapters' in data) || (data.chapters is list && data.chapters.size() <= 20));
+    }
+
+    function isValidVipStore(data, storeId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'storeName',
+          'productTitle',
+          'priceUsd',
+          'continent',
+          'category',
+          'imageUrl'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'storeName',
+          'tagline',
+          'productTitle',
+          'description',
+          'priceUsd',
+          'wholesalePriceUsd',
+          'continent',
+          'city',
+          'category',
+          'imageUrl',
+          'isGoldenBanner',
+          'verifiedByFounder',
+          'boostCoinsSpent',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == storeId
+        && isValidId(data.id)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.storeName is string && data.storeName.size() > 0 && data.storeName.size() <= 120
+        && data.productTitle is string && data.productTitle.size() > 0 && data.productTitle.size() <= 160
+        && (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 180))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && data.priceUsd is number && data.priceUsd >= 0
+        && (!('wholesalePriceUsd' in data) || (data.wholesalePriceUsd is number && data.wholesalePriceUsd >= 0))
+        && data.continent is string && data.continent.size() <= 80
+        && (!('city' in data) || (data.city is string && data.city.size() <= 100))
+        && data.category in ['factories', 'shopkeepers', 'resellers', 'workers']
+        && data.imageUrl is string && data.imageUrl.size() <= 300
+        && (!('isGoldenBanner' in data) || data.isGoldenBanner is bool)
+        && (!('verifiedByFounder' in data) || data.verifiedByFounder is bool)
+        && (!('boostCoinsSpent' in data) || (data.boostCoinsSpent is number && data.boostCoinsSpent >= 0));
+    }
+
+    function isValidAdCampaign(data, campaignId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'businessName',
+          'placement',
+          'headline',
+          'budgetUsd',
+          'active'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'businessName',
+          'placement',
+          'headline',
+          'targetContinent',
+          'targetHub',
+          'ctaLabel',
+          'priceUsd',
+          'budgetUsd',
+          'coinsSpent',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == campaignId
+        && isValidId(data.id)
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.businessName is string && data.businessName.size() > 0 && data.businessName.size() <= 140
+        && data.placement in ['organic', 'coin_boost', 'sponsored_video', 'top_search', 'golden_banner']
+        && data.headline is string && data.headline.size() > 0 && data.headline.size() <= 200
+        && (!('targetContinent' in data) || (data.targetContinent is string && data.targetContinent.size() <= 80))
+        && (!('targetHub' in data) || data.targetHub in ['factories', 'shopkeepers', 'resellers', 'workers'])
+        && (!('ctaLabel' in data) || (data.ctaLabel is string && data.ctaLabel.size() <= 50))
+        && (!('priceUsd' in data) || (data.priceUsd is number && data.priceUsd >= 0))
+        && data.budgetUsd is number && data.budgetUsd >= 0
+        && (!('coinsSpent' in data) || (data.coinsSpent is number && data.coinsSpent >= 0))
+        && data.active is bool;
+    }
+
+    function isValidFounderConfig(data) {
+      return data.keys().hasOnly([
+          'founderName',
+          'payoutBankName',
+          'payoutIbanMasked',
+          'payoutCurrency',
+          'payoutRoutingMethod',
+          'coinPriceUsd',
+          'extraBonusBoostPct',
+          'creatorSplitPct',
+          'founderSplitPct',
+          'escrowCommissionPct',
+          'pinSalt',
+          'pinHash',
+          'mfaRequired',
+          'modules',
+          'updatedAt'
+        ])
+        && (!('founderName' in data) || (data.founderName is string && data.founderName.size() <= 80))
+        && (!('payoutBankName' in data) || (data.payoutBankName is string && data.payoutBankName.size() <= 120))
+        && (!('payoutIbanMasked' in data) || (data.payoutIbanMasked is string && data.payoutIbanMasked.size() <= 80))
+        && (!('payoutCurrency' in data) || (data.payoutCurrency is string && data.payoutCurrency.size() <= 16))
+        && (!('payoutRoutingMethod' in data) || (data.payoutRoutingMethod is string && data.payoutRoutingMethod.size() <= 80))
+        && (!('coinPriceUsd' in data) || (data.coinPriceUsd is number && data.coinPriceUsd >= 0.005 && data.coinPriceUsd <= 0.5))
+        && (!('extraBonusBoostPct' in data) || (data.extraBonusBoostPct is number && data.extraBonusBoostPct >= 0 && data.extraBonusBoostPct <= 25))
+        && (!('creatorSplitPct' in data) || (data.creatorSplitPct is number && data.creatorSplitPct >= 50 && data.creatorSplitPct <= 95))
+        && (!('founderSplitPct' in data) || (data.founderSplitPct is number && data.founderSplitPct >= 5 && data.founderSplitPct <= 50))
+        && (!('escrowCommissionPct' in data) || (data.escrowCommissionPct is number && data.escrowCommissionPct >= 0.25 && data.escrowCommissionPct <= 10))
+        && (!('pinSalt' in data) || (data.pinSalt is string && data.pinSalt.size() <= 128))
+        && (!('pinHash' in data) || (data.pinHash is string && data.pinHash.size() <= 128))
+        && (!('mfaRequired' in data) || data.mfaRequired is bool)
+        && (!('modules' in data) || (data.modules is list && data.modules.size() <= 30 && (data.modules.size() == 0 || data.modules[0] is map)));
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && (!('accountStatus' in incoming()) || incoming().accountStatus == 'active');
+      allow update: if isValidId(userId) && isValidUser(incoming(), userId) && (
+        isAdmin() ||
+        (isOwner(userId)
+          && incoming().uid == existing().uid
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'phone',
+            'role',
+            'continent',
+            'preferredCurrency',
+            'preferredLanguage',
+            'biometricEnabled',
+            'twoFactorEnabled',
+            'isVipPartner',
+            'vipPartnerExpiresAt',
+            'updatedAt'
+          ]))
+      );
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /wallets/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId)
+        && (isOwner(userId) || isAdmin())
+        && isValidWallet(incoming(), userId);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && isSignedIn() && (existing().buyerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.buyerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(txId)
+        && isSignedIn()
+        && incoming().buyerId == request.auth.uid
+        && isValidTransaction(incoming(), txId);
+      allow update: if isValidId(txId)
+        && isValidTransaction(incoming(), txId)
+        && (isAdmin() || (
+          isSignedIn()
+          && existing().buyerId == request.auth.uid
+          && incoming().buyerId == existing().buyerId
+          && incoming().amountUsd == existing().amountUsd
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        ));
+      allow delete: if isValidId(txId) && isAdmin();
+    }
+
+    match /vipStores/{storeId} {
+      allow get: if isValidId(storeId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(storeId)
+        && isSignedIn()
+        && incoming().ownerId == request.auth.uid
+        && isValidVipStore(incoming(), storeId)
+        && (!('verifiedByFounder' in incoming()) || incoming().verifiedByFounder == false);
+      allow update: if isValidId(storeId) && isValidVipStore(incoming(), storeId) && (
+        isAdmin() || (
+          isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().verifiedByFounder == existing().verifiedByFounder
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'storeName',
+            'tagline',
+            'productTitle',
+            'description',
+            'priceUsd',
+            'wholesalePriceUsd',
+            'boostCoinsSpent',
+            'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isValidId(storeId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+    }
+
+    match /adCampaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(campaignId)
+        && isSignedIn()
+        && incoming().ownerId == request.auth.uid
+        && isValidAdCampaign(incoming(), campaignId);
+      allow update: if isValidId(campaignId) && isValidAdCampaign(incoming(), campaignId) && (
+        isAdmin() || (
+          isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'headline', 'ctaLabel', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(campaignId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+    }
+
+    match /libraries/{bookId} {
+      allow get: if isValidId(bookId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(bookId)
+        && isSignedIn()
+        && incoming().ownerId == request.auth.uid
+        && isValidLibraryBook(incoming(), bookId)
+        && (!('verifiedByFounder' in incoming()) || incoming().verifiedByFounder == false);
+      allow update: if isValidId(bookId) && isValidLibraryBook(incoming(), bookId) && (
+        isAdmin() || (
+          isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().verifiedByFounder == existing().verifiedByFounder
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'libraryName',
+            'title',
+            'subject',
+            'priceUsd',
+            'isFreeOpenAccess',
+            'summary',
+            'chapters',
+            'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isValidId(bookId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+    }
+
+    match /founderConfig/{configId} {
+      allow get: if isValidId(configId) && (
+        isAdmin() ||
+        (configId == 'coinEconomy') ||
+        (configId == 'moduleRegistry')
+      );
+      allow list: if isAdmin();
+      allow create, update: if isValidId(configId) && isAdmin() && isValidFounderConfig(incoming());
+      allow delete: if false;
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+  }
+}
